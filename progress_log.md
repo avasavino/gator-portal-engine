@@ -92,3 +92,18 @@ Nov 28, 2026
 - Raw stats barely predict; 247 rating is a strong bar for TTS. Caveats: small n (65); rating may partly reflect landing spot / own O-line, which ridge doesn't remove.
 - Memo: baselines paragraph + "own blocking isn't removed" limitation added.
 - Next: fit TTS weights with ridge, two versions (stats only, stats + 247 rating) — Week 4 Wed box.
+
+- TTS weights (ridge, trained on 2022–24, 116 backs). All weights small (< 0.005): ridge isn't confident with this n. Stats-only: success > EPA > touch share/carries. Stats + rating: 247 rating strongest (~1.5x next). Odd: fumble rate +, receiving − (likely noise / per-catch limit).
+
+Nov 28, 2026 — BACKTEST (train 2022–24, test 2025, same 65 backs for all)
+- Rank cor / top-vs-bottom quarter: raw stats 0.04 / +0.019 · TTS stats 0.15 / +0.011 · TTS+rating 0.26 / +0.036 · 247 rating 0.40 / +0.052.
+- Bootstrap (1,000 reshuffles): TTS+rating beats rating only 2.6% → rating truly better; adding stats adds noise. TTS stats beats raw stats 91.6% → method improves on last year's approach.
+- 90% ranges: raw −0.15–0.23, TTS stats −0.05–0.33, TTS+rating 0.05–0.44, rating 0.22–0.57.
+- One planned fix (decided before re-testing): learn from every RB's year-to-year change, stayers + movers (677 back-seasons, 132 transfers), with a "transferred" flag. Result on same 65 backs: rank cor 0.07, top-vs-bottom −0.002. Beat rating 0.7%, beat original TTS 9.7% → worse. Likely: stayers' next year shares the same O-line/scheme, so it doesn't carry over to transfers. Code kept in R/04_tts.R as a record.
+- Decision: TTS = original stats-only model (fit_stats). Show the 247 rating next to it in the app. Memo "Does it work" written up honestly (weights, backtest table, bootstrap, fix, what it means) + 2 limitations (small test group, only backs who played are judged).
+
+Nov 28, 2026 (cont.) — DECISION
+- Dropped TTS from the app's main pages: the 247 rating beats it and TTS's 90% range nearly includes 0. App = lean profile engine: Portal Board (247 rating, Florida fit, key percentiles, confidence from carries) · Player Profile (rating, percentile bars, Florida Fit box) · Florida Needs · Methodology (backtest = where TTS lives).
+- Cut: game log, schedule/usage panels, complement/overlap, per-game impact, overall/Florida toggle, 0–100 TTS score + ranges + flags, 2026 TTS scoring. Florida Fit built from percentiles, not TTS predictions.
+- Skipped Week 4 Fri box + Sat "score 2026" box. Memo "What this means" updated to match.
+- Next: backtest chart → memo/backtest.png (Week 4 Sat box), then remove the failed fix code from R/04_tts.R (commit first so it's saved in git history).

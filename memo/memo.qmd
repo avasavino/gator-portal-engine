@@ -56,9 +56,30 @@ Fumbles are close to pure luck from season to season, so TTS barely penalizes on
 
 **The baselines TTS has to beat.** Before building TTS, I measured how well two simple approaches predict post-transfer production for the 2025 transfers (backs with 50+ carries at their new school). A back's raw EPA per carry from the season before barely predicted anything (rank correlation 0.07). His 247 portal rating did much better (0.40): backs in the rating's top quarter produced 0.05 more adjusted EPA per carry than backs in its bottom quarter. That rating is the bar TTS needs to clear. With only about 65 backs in the test group, both numbers carry real uncertainty.
 
+**What TTS learned.** Instead of hand-picking weights, TTS learns them with ridge regression from the 2022–2024 transfers (116 backs with 50+ carries after moving). With so few examples, ridge kept every weight small, a sign that no single stat is a strong predictor on its own. The most useful stats were success rate and opponent-adjusted EPA, followed by touch share and experience. Success rate edging out EPA matches outside research showing it's the steadier of the two. When the 247 portal rating was added as an input, it became the strongest single predictor. Receiving value carried a small negative weight, likely noise or a side effect of measuring receiving per catch rather than per target.
+
+**The backtest.** The models were trained only on 2022–2024 transfers and then asked to predict the 2025 transfers, whose results they never saw. Every approach was scored on the same 65 backs.
+
+| Predictor | Rank correlation with actual result | Top quarter minus bottom quarter (adj. EPA/carry) |
+|---|---|---|
+| Raw prior-year EPA per carry | 0.04 | +0.019 |
+| TTS (stats only) | 0.15 | +0.011 |
+| TTS + 247 rating | 0.26 | +0.036 |
+| 247 portal rating alone | 0.40 | +0.052 |
+
+: Backtest on 2025 running back transfers (n = 65)
+
+To check whether the gaps were real or just luck, I reshuffled the 65 backs 1,000 times and rescored each approach. TTS beat raw prior-year stats in 92% of reshuffles, so the opponent adjustment, shrinkage, and learned weights do improve on last year's approach of ranking backs by their raw numbers. But the 247 rating beat TTS, and adding stats to the rating made it worse: TTS + rating beat the rating alone in only 3% of reshuffles.
+
+**One planned fix.** With only 116 transfers to learn from, TTS may simply not have had enough examples. Before re-testing, I chose one fix: let TTS also learn from every running back's season-to-season change, including backs who stayed at the same school (677 back-seasons, 132 of them transfers). I ran it once on the same 65 backs. It did worse (rank correlation 0.07), beating the original TTS in only 10% of reshuffles. The likely reason is that a returning back's next season happens behind the same offensive line and in the same scheme, so what predicts a returning player doesn't carry over to a transfer.
+
+**What this means.** Public play-by-play stats, even after adjusting for opponents and small samples, predict running back transfer success only weakly. The 247 rating carries more signal. Because of this, the app does not show TTS as a ranking. It shows the 247 rating as the predictor and uses the adjusted stats to explain *why* a back grades out the way he does (efficiency, explosiveness, short yardage, receiving, workload) and what he would add to Florida specifically. Last year's composite was never tested; this one was, and the test shows exactly how far public data can go.
+
 ## Florida fit 
 
 ## Limitations 
 
 - **No targets.** Public play-by-play doesn't name the intended receiver on most incomplete passes, so receiving is measured per catch. TTS can't see drops or passes thrown a back's way that he didn't catch.
 - **Own blocking isn't removed.** The opponent adjustment accounts for the defenses a back faced, but not the quality of his own offensive line. Some of a back's production, before or after transferring, belongs to his blockers. This may also be part of why the 247 rating predicts well: highly rated transfers tend to land at programs with strong lines.
+- **Small test group.** The backtest uses 65 running back transfers from 2025. Every result has wide uncertainty: TTS's realistic range of rank correlation is roughly −0.05 to 0.33, and the 247 rating's is 0.22 to 0.57.
+- **Only backs who played are judged.** Production after transferring can only be measured for backs who earned 50+ carries at their new school (55% of transfers). The model can't learn anything about the backs who didn't get on the field.
