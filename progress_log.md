@@ -120,3 +120,8 @@ Nov 28, 2026 (cont.) — WEEK 5 START
 - Checked receiving need holds up: 2025 = 7th pct on 41 catches (3rd after shrinkage), 2026 = 54th on 22 catches. Real gap, mostly last season. Shrinking team stats barely moves percentiles, so no change to code.
 - Memo: Florida fit → "Where Florida is weak" + needs table.
 - Next: Florida's current RBs (uf_roster) for the depth chart (Week 5 Tue box), then the Florida Fit score.
+- R/05_florida.R → data/uf_roster.parquet: UF backs with a 2026 carry, percentiles blended 60% 2026 / 40% 2025 (2025 can be at another school). Depth by 2026 carries: 1 Jadan Baugh (129, starter) · 2 Duke Clark (36) · 3 Evan Pryor (17) · 4 London Montgomery (13) · 5 Byron Louis (6) · 6 Anthony Rubio (3).
+- Baugh: 96th adj EPA, 97th success, 93rd explosive, 3rd receiving → matches UF's receiving need; fit should favor backs who complement him.
+- BUG FIXED: 2026 PBP leaves rusher_player_name blank (92% of rows; 13% in 2025) and stores the name in rush_player. 02_player_seasons.R now uses coalesce(rusher_player_name, rush_player). Reran 02 → 02b → 03 → 04 → 05. Names now 0% blank every season; transfers 699 → 708 (extra matches are 2026 portal class). Backtest numbers unchanged.
+- Memo: Florida fit → "Who Florida has."
+- Next: the Florida Fit score (R/fit.R) — need-weighted fit 0–100 + "helps most in" (Week 5 Wed box).

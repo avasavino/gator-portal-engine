@@ -139,7 +139,7 @@ player_metrics <- read_parquet("data/player_seasons.parquet") |>
         sy_success_shr = shrink(sy_success, sy_carries, avg_sy, K_SY), 
         fumble_rate_shr       = shrink(fumbles / carries, carries, avg_fumble, K_FUMBLE),
         
-                # Percentiles (0-100) vs FBS backs with 50+ carries that season
+         # Percentiles (0-100) vs FBS backs with 50+ carries that season
         qualified     = carries >= MIN_CARRIES_PCT,
         pct_epa       = pct_vs(ridge_epa, qualified),
         pct_success   = pct_vs(ridge_success, qualified),

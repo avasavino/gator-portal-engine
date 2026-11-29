@@ -48,3 +48,31 @@ uf_needs <- tibble(
 
 print(uf_needs)
 write_json(uf_needs, "data/uf_needs.json", pretty = TRUE)
+
+# --- Florida's current running backs -------------------------------
+PCT_COLS <- c("pct_epa", "pct_success", "pct_explosive", "pct_receiving", 
+                "pct_short_yds", "pct_touch")
+
+metrics <- read_parquet("data/player_metrics.parquet")
+
+# Backs who have carried the ball for Florida this season 
+uf_backs <- metrics |>
+    filter(pos_team == TEAM, season == SEASON_NOW) |>
+    select(rush_player_id, rusher_player_name, carries_now = carries) 
+
+# Blend each back's percentiles: this season 60%, last season 40% 
+uf_roster <- metrics |>
+    filter(season %in% c(SEASON_BEFORE, SEASON_NOW)) |>
+    semi_join(uf_backs, by = "rush_player_id") |>
+    group_by(rush_player_id) |>
+    slice_max(carries, n = 1, with_ties = FALSE) |>
+    ungroup() |>
+    mutate(w = if_else(season == SEASON_NOW, WEIGHT_NOW, 1 - WEIGHT_NOW)) |>
+    group_by(rush_player_id) |>
+    summarise(across(all_of(PCT_COLS), ~ sum(.x * w) / sum(w)), .groups = "drop") |>
+    left_join(uf_backs, by = "rush_player_id") |>
+    arrange(desc(carries_now)) |>
+    mutate(depth = row_number(), starter = depth == 1)
+
+print(uf_roster) 
+write_parquet(uf_roster, "data/uf_roster.parquet")

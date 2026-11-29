@@ -28,7 +28,7 @@ build_season <- function(y) {
     rushing <- runs |>
         group_by(rush_player_id, pos_team, season) |>
         summarise(
-            rusher_player_name  = first(na.omit(rusher_player_name)),
+            rusher_player_name  = first(na.omit(coalesce(rusher_player_name, rush_player))),   # 2026 data stores names in rush_player
             carries         = n(),
             total_epa       = sum(EPA, na.rm = TRUE),
             epa_per_carry   = mean(EPA, na.rm = TRUE),
