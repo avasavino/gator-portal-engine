@@ -125,3 +125,8 @@ Nov 28, 2026 (cont.) — WEEK 5 START
 - BUG FIXED: 2026 PBP leaves rusher_player_name blank (92% of rows; 13% in 2025) and stores the name in rush_player. 02_player_seasons.R now uses coalesce(rusher_player_name, rush_player). Reran 02 → 02b → 03 → 04 → 05. Names now 0% blank every season; transfers 699 → 708 (extra matches are 2026 portal class). Backtest numbers unchanged.
 - Memo: Florida fit → "Who Florida has."
 - Next: the Florida Fit score (R/fit.R) — need-weighted fit 0–100 + "helps most in" (Week 5 Wed box).
+- CORRECTION: Tuesday's depth-chart run only reflected 2025 percentiles, not the 60/40 blend (memo had Baugh at 97th success / 3rd receiving). Correct blended values (checked by hand, metrics file unchanged since Nov 27): Baugh 92 adj EPA, 87 success, 75 explosive, 75 short yds, 37 receiving (3rd in 2025 → 59th in 2026). Memo fixed.
+- Florida Fit (R/fit.R): fit_score() = need-weighted average of 4 percentiles (0–100); helps_most() = up to 2 biggest-need areas where a back beats UF's starter. 05_florida.R reworked: blends percentiles for EVERY back with a 2026 carry → data/backs_2026.parquet (app's main table); uf_roster is now a filter of it (no repeated code).
+- UF Fits: Baugh 55 · Clark 61 · Pryor 36 · Montgomery 42 · Louis 60 · Rubio 51. Top Fits (50+ carries): Wayshawn Parker (Utah) 92 · Jamal Rule (Nebraska) 91 · Caleb Hawkins (Okla St) 89 · Fluff Bothwell (Miss St) 85 · D.J. Crowther (USF) 80 — strong receivers who also run well.
+- Memo: Florida fit → "The Florida Fit score" + note that Fit describes fit, doesn't predict.
+- Next: check helps_most() on the top back, then Week 5 Thu: app skeleton + Player Profile header.

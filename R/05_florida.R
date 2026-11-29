@@ -49,30 +49,49 @@ uf_needs <- tibble(
 print(uf_needs)
 write_json(uf_needs, "data/uf_needs.json", pretty = TRUE)
 
-# --- Florida's current running backs -------------------------------
-PCT_COLS <- c("pct_epa", "pct_success", "pct_explosive", "pct_receiving", 
-                "pct_short_yds", "pct_touch")
+# --- Every back's blended percentiles + Florida Fit  --------------
+source("R/fit.R")
+
+PCT_COLS <- c("pct_epa", "pct_success", "pct_explosive", "pct_receiving",
+              "pct_short_yds", "pct_touch")
 
 metrics <- read_parquet("data/player_metrics.parquet")
 
-# Backs who have carried the ball for Florida this season 
-uf_backs <- metrics |>
-    filter(pos_team == TEAM, season == SEASON_NOW) |>
-    select(rush_player_id, rusher_player_name, carries_now = carries) 
-
-# Blend each back's percentiles: this season 60%, last season 40% 
-uf_roster <- metrics |>
-    filter(season %in% c(SEASON_BEFORE, SEASON_NOW)) |>
-    semi_join(uf_backs, by = "rush_player_id") |>
+# Every back with a carry this season: his team and carries this season
+backs_now <- metrics |>
+    filter(season == SEASON_NOW) |>
     group_by(rush_player_id) |>
+    slice_max(carries, n = 1, with_ties = FALSE) |>
+    ungroup() |>
+    select(rush_player_id, rusher_player_name, team = pos_team, carries_now = carries)
+
+# Blend each back's percentiles: this season 60%, last season 40% (any school)
+backs <- metrics |>
+    filter(season %in% c(SEASON_BEFORE, SEASON_NOW)) |>
+    semi_join(backs_now, by = "rush_player_id") |>
+    group_by(rush_player_id, season) |>
     slice_max(carries, n = 1, with_ties = FALSE) |>
     ungroup() |>
     mutate(w = if_else(season == SEASON_NOW, WEIGHT_NOW, 1 - WEIGHT_NOW)) |>
     group_by(rush_player_id) |>
     summarise(across(all_of(PCT_COLS), ~ sum(.x * w) / sum(w)), .groups = "drop") |>
-    left_join(uf_backs, by = "rush_player_id") |>
+    left_join(backs_now, by = "rush_player_id")
+
+# Florida Fit for every back
+backs$florida_fit <- fit_score(backs, uf_needs)
+
+# Florida's depth chart: Florida's backs, most carries first
+uf_roster <- backs |>
+    filter(team == TEAM) |>
     arrange(desc(carries_now)) |>
     mutate(depth = row_number(), starter = depth == 1)
 
-print(uf_roster) 
+print(uf_roster |> select(depth, rusher_player_name, carries_now, florida_fit))
+print(backs |>
+          filter(carries_now >= 50) |>
+          arrange(desc(florida_fit)) |>
+          select(rusher_player_name, team, carries_now, florida_fit) |>
+          head(10))
+
 write_parquet(uf_roster, "data/uf_roster.parquet")
+write_parquet(backs, "data/backs_2026.parquet")
