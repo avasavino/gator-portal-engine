@@ -76,3 +76,19 @@ Nov 24, 2026
 - Final components (R/03_adjust.R) → data/player_metrics.parquet: FBS RBs only (~650–740 per season, 2021–26). Ridge EPA/success/explosive; shrunk rec EPA per catch (k=75), short-yardage conv (k=90), fumble rate (k=900); touch share. Percentiles within season.
 - 2024 top 10 by adjusted EPA = Jordan James, RJ Harvey, Skattebo, Woody Marks, Devin Neal, Jeanty, Hampton, Kaleb Johnson (≈ 2025 NFL Draft RB class). Jeanty 98th EPA but 7th receiving: pure runner.
 
+Nov 27, 2026
+- Percentiles now compare everyone to FBS RBs with 50+ carries (pct_vs + ecdf); before, beating hundreds of 3-carry backups inflated small-sample backs.
+- Shrinkage check (2024): 20–29 carry backs pulled from 100th → ~92nd pct (ratings ~0.6 → ~0.12); workhorses barely moved except for schedule (Skattebo 91 → 99, Cooper 36 → 26). Receiving: 3–7 catch backs pulled from ~2.0 → ~0.45 EPA/catch.
+
+Nov 27, 2026 (cont.)
+- Target defined: opponent-adjusted EPA/carry (ridge_epa) at new school, only for backs with 50+ carries there (MIN_CARRIES_AFTER = 50). Separate yes/no: earned_playing_time. Target is carries only (receiving is per catch, different scale) — receiving used as an input.
+- Training table (R/04_tts.R): 332 FBS→FBS RB transfers 2022–25; 183 (55%) earned 50+ carries. Train 2022–24 = 116 with target; test 2025 = 67 (~17 per quartile).
+- Next: baselines — raw prior EPA/carry and 247 rating vs target (Week 4 Tue box).
+
+Nov 28, 2026
+- Baselines on 2025 test set (backs w/ 50+ carries after), R/04_tts.R:
+  - Raw prior-year EPA/carry (67 backs): rank cor 0.07, top-vs-bottom quarter +0.025 EPA/carry
+  - 247 portal rating (65 backs): rank cor 0.40, top-vs-bottom +0.052
+- Raw stats barely predict; 247 rating is a strong bar for TTS. Caveats: small n (65); rating may partly reflect landing spot / own O-line, which ridge doesn't remove.
+- Memo: baselines paragraph + "own blocking isn't removed" limitation added.
+- Next: fit TTS weights with ridge, two versions (stats only, stats + 247 rating) — Week 4 Wed box.

@@ -25,7 +25,7 @@ pre <- metrics |>
         ridge_epa_pre = ridge_epa, 
         ridge_success_pre = ridge_success, 
         ridge_explosive_pre = ridge_explosive, 
-        rex_epa_pre = rec_epa_per_catch_shr, 
+        rec_epa_pre = rec_epa_per_catch_shr,
         sy_success_pre = sy_success_shr, 
         fumble_rate_pre = fumble_rate_shr, 
         touch_share_pre = touch_share)
@@ -51,13 +51,13 @@ training <- read_parquet("data/transfers.parquet") |>
 # --- Baselines: the simple ways TTS has to beat -------------------------------------------------
 # Only backs with a real "after" number (50+ carries at new school) 
 judged <- training |> filter(earned_playing_time) 
-test_2025 <- judged |> filter(season = 2025) 
+test_2025 <- judged |> filter(season == 2025) 
 
 # score_predictor(): how well does one number predict the after-transfer result 
 # rank_cor = do they put backs in the same order (1 = perfect, 0 = none) 
 # top_vs_bottom = how much more EPA/carry the top quarter produced than the bottom quarter 
 score_predictor <- function(data, col) {
-    data <- data[!is.na(data[[col]], 4), ]
+    data <- data[!is.na(data[[col]]), ]
     data$quarter <- ntile(data[[col]], 4)
     tibble(
         predictor = col, 
@@ -74,3 +74,41 @@ baselines <- bind_rows(
     score_predictor(test_2025, "rating")
 )
 print(baselines)
+
+# --- Learn TTS weights ---------------------------------------
+library(glmnet) 
+
+# The stats TTS gets to look at (all from last season before transfer)
+STAT_INPUTS <- c("ridge_epa_pre", "ridge_success_pre", "ridge_explosive_pre", "rec_epa_pre",
+                 "sy_success_pre", "fumble_rate_pre", "touch_share_pre", "starter_pre",
+                 "log_carries_pre")
+
+model_data <- training |>
+    filter(earned_playing_time) |>
+    mutate(starter_pre = as.numeric(starter_pre), 
+            log_carries_pre = log(carries_pre))
+
+train <- model_data |> filter(season <= 2024) 
+test <- model_data |> filter(season == 2025) 
+
+# fit_tts(): ridge finds the best weight for each input 
+fit_tts <- function(data, inputs) {
+    data <- data |> tidyr::drop_na(all_of(c(inputs, "ridge_epa_post")))
+    x <- as.matrix(data[, inputs])
+    set.seed(2026) 
+    cv.glmnet(x, data$ridge_epa_post, alpha = 0)
+}
+
+fit_stats <- fit_tts(train, STAT_INPUTS) 
+fit_rating <- fit_tts(train, c(STAT_INPUTS, "rating"))
+
+# weight_table(): each input's weight, put on the same scale so they're comparable 
+weight_table <- function(fit, data, inputs) {
+    b <- as.matrix(coef(fit, s = "lambda.min"))[inputs, 1]
+    sds <- sapply(data[, inputs], sd, na.rm = TRUE)
+    tibble(input = inputs, weight = b * sds) |>
+        arrange(desc(abs(weight)))
+}
+
+print(weight_table(fit_stats, train, STAT_INPUTS))
+print(weight_table(fit_rating, train, c(STAT_INPUTS, "rating")))
