@@ -1,13 +1,15 @@
 ---
-title: "Transfer Translation Score (TTS): Methods Memo"
+title: "Gator Portal Evaluation Engine: Methods Memo"
 author: "Ava Savino"
-format: pdf 
---- 
+format: pdf
+---
 
-## What TTS measures
+## What the tool does
 
-## Data 
-All data is public and comes from CollegeFootballData.com (CFBD), pulled into R with the cfbfastR package. I used every transfer portal entry from 2022 through 2026, along with season stats for every FBS player from 2021 through 2026. The 2021 season is included so that 2022 transfers have a "before" season. A transfer counts as usable if he moved from one FBS school to another and had at least 10 touches (carries plus catches) in both the season before he transferred and the season after. That leaves 226 usable running back transfers from 2022-2025, which are the players TTS learns from. The 2026 class is still mid-season, so those players get scored, not used for training. 
+The Gator Portal Evaluation Engine profiles any FBS running back in seconds: his opponent-adjusted production, where he ranks against other backs, his 247 portal rating, and a Florida Fit score that measures how well his strengths match what Florida needs.
+
+## Data
+All data is public and comes from CollegeFootballData.com (CFBD), pulled into R with the cfbfastR package. I used every transfer portal entry from 2022 through 2026, along with season stats and play-by-play for every FBS game from 2021 through 2026. The 2021 season is included so that 2022 transfers have a "before" season.
 
 | Portal year | RB | WR | QB | TE |
 |---|---|---|---|---|
@@ -17,25 +19,21 @@ All data is public and comes from CollegeFootballData.com (CFBD), pulled into R 
 | 2025 | 77 | 93 | 44 | 20 |
 | **Total** | **226** | **289** | **169** | **56** |
 
-: Usable FBS-to-FBS transfers by portal year and position
+: First-pass count of FBS-to-FBS transfers with 10+ touches before and after moving
 
-This project covers running backs only. Running backs give a large enough sample, and they allow a direct comparison to my 2025 RB Breakdown. Players were matched between the portal list and the stat tables by a cleaned version of their name (ignoring capitalization, punctuation, and suffixes like "Jr."), plus their old school and the season before they transferred. Seven remaining nickname mismatches (for example "Cam" vs. "Cameron") were checked and fixed by hand. The counts above come from an earlier, simpler name match and will be updated once the final training table is built.
-
+This project covers running backs only. Running backs give a large enough sample, and they allow a direct comparison to my 2025 RB Breakdown. The counts above came from a quick first pass and were used only to choose the scope. For the final data, players were matched between the portal list and the stat tables by a cleaned version of their name (ignoring capitalization, punctuation, and suffixes like "Jr."), plus their old school and the season before they transferred. Seven remaining nickname mismatches (for example "Cam" vs. "Cameron") were checked and fixed by hand. That match found 332 FBS-to-FBS running back transfers from 2022–2025.
 
 **Definitions.** A *carry* is any designed run or scramble by a running back. A run is a *success* if it stays on schedule: it gains at least 50% of the yards needed on 1st down, 70% on 2nd down, or 100% on 3rd or 4th down. This uses cfbfastR's built-in `success` flag. A run is *explosive* if it gains 12 or more yards, and that cutoff is fixed for the whole project. *EPA* (expected points added) measures how much a play changed the offense's expected points, given the down, distance, and field position. Receiving is measured per catch: public play-by-play names the receiver on every catch but on only about a third of incomplete passes, so targets can't be counted fairly.
 
+**Checking the numbers.** To make sure my EPA per carry was calculated correctly, I compared it to CollegeFootballData's own per-carry value metric (PPA) for the 253 running backs with 100 or more carries in 2024. The two come from different models, so the raw numbers don't match exactly. CFBD's values run about 0.1 points per carry higher across the board. But they rank backs in nearly the same order (Spearman rank correlation = 0.87), and no single back stood out as a large disagreement. Because every stat in the tool is used to compare backs with each other, the agreement in rankings is what matters.
 
-**Checking the numbers.** To make sure my EPA per carry was calculated correctly, I compared it to CollegeFootballData's own per-carry value metric (PPA) for the 253 running backs with 100 or more carries in 2024. The two come from different models, so the raw numbers don't match exactly. CFBD's values run about 0.1 points per carry higher across the board. But they rank backs in nearly the same order (Spearman rank correlation = 0.87), and no single back stood out as a large disagreement. Because TTS compares backs to each other rather than using the raw values, the agreement in rankings is what matters.
-
-
-## How it was built 
+## How it was built
 
 **Adjusting for opponents.** A carry against Georgia is harder than a carry against an FCS defense, so raw numbers favor backs with easy schedules. To fix this, I rated every runner and every defense at the same time using ridge regression: the model looks at every carry of the season and splits the credit between the back who ran it and the defense he ran against. Ridge also pulls players with few carries toward average, so a back can't earn an extreme rating from a handful of lucky runs. This is the same approach cfbfastR uses for its opponent-adjusted team ratings.
 
-To choose between this and a simpler schedule-strength adjustment, I tested which version repeats best from one season to the next for backs who stayed at the same school (296 backs, 100+ carries). Ridge repeated best (rank correlation 0.313, vs. 0.281 simple and 0.259 unadjusted).
- All three are low: rushing efficiency is noisy from year to year, which is why TTS also leans on more stable signals.
+To choose between this and a simpler schedule-strength adjustment, I tested which version repeats best from one season to the next for backs who stayed at the same school (296 backs, 100+ carries). Ridge repeated best (rank correlation 0.313, vs. 0.281 simple and 0.259 unadjusted). All three are low: rushing efficiency is noisy from year to year, which is why the tool shows several stats side by side instead of relying on one.
 
- **Handling small samples.** Last year's version used a hard cutoff (75 carries), which threw out some backs and treated a 96-carry back the same as a 250-carry back. TTS keeps everyone but trusts small samples less. For EPA, success rate, and explosive rate, the ridge model already pulls low-carry backs toward average. For the other stats, I used shrinkage: each back's rate is blended with the running back average as if he had k extra "average" plays. The size of k comes from a split-half test: I randomly split each back's plays into two halves and measured how well the halves agreed. The less they agree, the more luck is involved and the bigger k gets.
+**Handling small samples.** Last year's version used a hard cutoff (75 carries), which threw out some backs and treated a 96-carry back the same as a 250-carry back. This version keeps everyone but trusts small samples less. For EPA, success rate, and explosive rate, the ridge model already pulls low-carry backs toward average. For the other stats, I used shrinkage: each back's rate is blended with the running back average as if he had k extra "average" plays. The size of k comes from a split-half test: I randomly split each back's plays into two halves and measured how well the halves agreed. The less they agree, the more luck is involved and the bigger k gets.
 
 | Stat | Split-half agreement | k |
 |---|---|---|
@@ -45,41 +43,19 @@ To choose between this and a simpler schedule-strength adjustment, I tested whic
 
 : Shrinkage strength by stat
 
-Fumbles are close to pure luck from season to season, so TTS barely penalizes one fumble-heavy year. As an example of shrinkage at work, Florida's Jadan Baugh averaged 1.93 EPA per catch in 2024, but on only 4 catches; after shrinkage his receiving value is 0.42, close to average. Ashton Jeanty, with 371 carries, barely moved at all.
+Fumbles are close to pure luck from season to season, so one fumble-heavy year barely counts against a back. As an example of shrinkage at work, Florida's Jadan Baugh averaged 1.93 EPA per catch in 2024, but on only 4 catches; after shrinkage his receiving value is 0.42, close to average. Ashton Jeanty, with 371 carries, barely moved at all.
 
 **Percentiles.** Every stat is also shown as a percentile within its season, compared to FBS running backs with at least 50 carries. A back with 20 carries still gets a percentile, but he's measured against backs with real playing time rather than hundreds of deep backups.
 
+## Florida fit
 
-## Does it work (backtest) 
+## Why there's no transfer-prediction score
 
-**What counts as "worked out."** TTS predicts a back's opponent-adjusted EPA per carry in his first season at his new school. That outcome is only judged for backs who got at least 50 carries there; with fewer, the number is too noisy. Whether he earned that playing time at all is tracked as a separate yes/no outcome. Of the 332 FBS-to-FBS running back transfers from 2022–2025, 183 (55%) earned 50 or more carries at their new school.
+I first built a predictive score, the Transfer Translation Score (TTS), which learned from 2022–2024 transfers which pre-transfer stats predict a back's opponent-adjusted EPA per carry at his new school. I then tested it on the 2025 transfers it had never seen (65 backs with 50+ carries at their new school). TTS beat last year's approach of ranking backs by raw prior-year stats (rank correlation 0.15 vs. 0.04, better in 92% of 1,000 reshuffles of the test group). But the 247 portal rating predicted clearly better (0.40), and adding stats to the rating made it worse. One planned fix, training on every back's season-to-season change, did worse still (0.07). Public stats alone predict running back transfer success only weakly, so I left the score out. The tool uses the 247 rating for prediction and uses the adjusted stats and Florida Fit to show what a back does well and what he would add to Florida.
 
-**The baselines TTS has to beat.** Before building TTS, I measured how well two simple approaches predict post-transfer production for the 2025 transfers (backs with 50+ carries at their new school). A back's raw EPA per carry from the season before barely predicted anything (rank correlation 0.07). His 247 portal rating did much better (0.40): backs in the rating's top quarter produced 0.05 more adjusted EPA per carry than backs in its bottom quarter. That rating is the bar TTS needs to clear. With only about 65 backs in the test group, both numbers carry real uncertainty.
+![How well each approach predicted 2025 running back transfers (dot = rank correlation, bar = 90% range across 1,000 reshuffles)](backtest.png)
 
-**What TTS learned.** Instead of hand-picking weights, TTS learns them with ridge regression from the 2022–2024 transfers (116 backs with 50+ carries after moving). With so few examples, ridge kept every weight small, a sign that no single stat is a strong predictor on its own. The most useful stats were success rate and opponent-adjusted EPA, followed by touch share and experience. Success rate edging out EPA matches outside research showing it's the steadier of the two. When the 247 portal rating was added as an input, it became the strongest single predictor. Receiving value carried a small negative weight, likely noise or a side effect of measuring receiving per catch rather than per target.
+## Limitations
 
-**The backtest.** The models were trained only on 2022–2024 transfers and then asked to predict the 2025 transfers, whose results they never saw. Every approach was scored on the same 65 backs.
-
-| Predictor | Rank correlation with actual result | Top quarter minus bottom quarter (adj. EPA/carry) |
-|---|---|---|
-| Raw prior-year EPA per carry | 0.04 | +0.019 |
-| TTS (stats only) | 0.15 | +0.011 |
-| TTS + 247 rating | 0.26 | +0.036 |
-| 247 portal rating alone | 0.40 | +0.052 |
-
-: Backtest on 2025 running back transfers (n = 65)
-
-To check whether the gaps were real or just luck, I reshuffled the 65 backs 1,000 times and rescored each approach. TTS beat raw prior-year stats in 92% of reshuffles, so the opponent adjustment, shrinkage, and learned weights do improve on last year's approach of ranking backs by their raw numbers. But the 247 rating beat TTS, and adding stats to the rating made it worse: TTS + rating beat the rating alone in only 3% of reshuffles.
-
-**One planned fix.** With only 116 transfers to learn from, TTS may simply not have had enough examples. Before re-testing, I chose one fix: let TTS also learn from every running back's season-to-season change, including backs who stayed at the same school (677 back-seasons, 132 of them transfers). I ran it once on the same 65 backs. It did worse (rank correlation 0.07), beating the original TTS in only 10% of reshuffles. The likely reason is that a returning back's next season happens behind the same offensive line and in the same scheme, so what predicts a returning player doesn't carry over to a transfer.
-
-**What this means.** Public play-by-play stats, even after adjusting for opponents and small samples, predict running back transfer success only weakly. The 247 rating carries more signal. Because of this, the app does not show TTS as a ranking. It shows the 247 rating as the predictor and uses the adjusted stats to explain *why* a back grades out the way he does (efficiency, explosiveness, short yardage, receiving, workload) and what he would add to Florida specifically. Last year's composite was never tested; this one was, and the test shows exactly how far public data can go.
-
-## Florida fit 
-
-## Limitations 
-
-- **No targets.** Public play-by-play doesn't name the intended receiver on most incomplete passes, so receiving is measured per catch. TTS can't see drops or passes thrown a back's way that he didn't catch.
-- **Own blocking isn't removed.** The opponent adjustment accounts for the defenses a back faced, but not the quality of his own offensive line. Some of a back's production, before or after transferring, belongs to his blockers. This may also be part of why the 247 rating predicts well: highly rated transfers tend to land at programs with strong lines.
-- **Small test group.** The backtest uses 65 running back transfers from 2025. Every result has wide uncertainty: TTS's realistic range of rank correlation is roughly −0.05 to 0.33, and the 247 rating's is 0.22 to 0.57.
-- **Only backs who played are judged.** Production after transferring can only be measured for backs who earned 50+ carries at their new school (55% of transfers). The model can't learn anything about the backs who didn't get on the field.
+- **No targets.** Public play-by-play doesn't name the intended receiver on most incomplete passes, so receiving is measured per catch. The tool can't see drops or passes thrown a back's way that he didn't catch.
+- **Own blocking isn't removed.** The opponent adjustment accounts for the defenses a back faced, but not the quality of his own offensive line. Some of a back's production belongs to his blockers. This may also be part of why the 247 rating predicts transfers well: highly rated transfers tend to land at programs with strong lines.

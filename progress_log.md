@@ -107,3 +107,6 @@ Nov 28, 2026 (cont.) — DECISION
 - Cut: game log, schedule/usage panels, complement/overlap, per-game impact, overall/Florida toggle, 0–100 TTS score + ranges + flags, 2026 TTS scoring. Florida Fit built from percentiles, not TTS predictions.
 - Skipped Week 4 Fri box + Sat "score 2026" box. Memo "What this means" updated to match.
 - Next: backtest chart → memo/backtest.png (Week 4 Sat box), then remove the failed fix code from R/04_tts.R (commit first so it's saved in git history).
+- DECISION (Option A): Florida Fit is the headline metric. TTS appears nowhere in the app. Memo keeps one short section, "Why there's no transfer-prediction score" (one paragraph + backtest chart), so the headline sentence still holds. R/04_tts.R stays in the repo as the record.
+- Memo restructured: title → "Gator Portal Evaluation Engine: Methods Memo"; new "What the tool does" intro; TTS wording removed from Data / How it was built; Data now reports the final 332 transfers; detailed backtest (weights, table, fix) condensed to one paragraph (details stay in this log + git); dropped the two backtest-only limitations.
+- Next: remove the failed fix code from R/04_tts.R (commit first), add the backtest chart (memo/backtest.png, the memo already points to it), then Week 5: Florida's needs.
