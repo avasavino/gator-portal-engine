@@ -159,71 +159,28 @@ cat("TTS + rating beats rating in", mean(boot$tts_rating > boot$rating) * 100, "
 cat("TTS (stats) beats raw stats in", mean(boot$tts_stats > boot$epa_raw_pre) * 100, "% of reshuffles\n")
 
 
-# --- FIX: learn from every back's year-to-year change (Nov 28) ----------------
-# TTS only had 116 transfers to learn from, so it couldn't tell real patterns
-# from luck. Here it also learns from every RB's season-to-season change
-# (stayed OR moved), with a yes/no "transferred" flag: thousands of examples.
-# Decided BEFORE re-testing: run once on the same 65 test backs, report as-is.
+# --- Backtest chart (for the memo) ---------------------------------------------
+library(ggplot2)
 
-# One row per back per season (if he played for two teams, keep the bigger role)
-one_row <- metrics |>
-    group_by(rush_player_id, season) |>
-    slice_max(carries, n = 1, with_ties = FALSE) |>
-    ungroup()
+chart_data <- tibble(
+    predictor = c("Raw prior-year stats", "TTS (stats only)", "TTS + 247 rating", "247 rating"),
+    col       = c("epa_raw_pre", "tts_stats", "tts_rating", "rating")
+) |>
+    mutate(
+        rank_cor  = sapply(col, function(c) cor(bt[[c]], bt$ridge_epa_post, method = "spearman")),
+        low_90    = sapply(col, function(c) quantile(boot[[c]], 0.05)),
+        high_90   = sapply(col, function(c) quantile(boot[[c]], 0.95)),
+        predictor = factor(predictor, levels = predictor)
+    )
 
-# This season's stats (what the model sees)...
-this_year <- one_row |>
-    transmute(rush_player_id, season, team_pre = pos_team,
-              carries_pre         = carries,
-              ridge_epa_pre       = ridge_epa,
-              ridge_success_pre   = ridge_success,
-              ridge_explosive_pre = ridge_explosive,
-              rec_epa_pre         = rec_epa_per_catch_shr,
-              sy_success_pre      = sy_success_shr,
-              fumble_rate_pre     = fumble_rate_shr,
-              touch_share_pre     = touch_share)
+backtest_plot <- ggplot(chart_data, aes(x = rank_cor, y = predictor)) +
+    geom_vline(xintercept = 0, linetype = "dashed", colour = "grey60") +
+    geom_errorbar(aes(xmin = low_90, xmax = high_90), width = 0.2,
+                  orientation = "y", colour = "#0021A5") +
+    geom_point(size = 3, colour = "#FA4616") +
+    labs(title    = "How well each approach predicted 2025 RB transfers",
+         subtitle = "Rank correlation with actual adjusted EPA/carry after transferring (n = 65). Bars = 90% range.",
+         x = "Rank correlation (0 = no better than guessing, 1 = perfect)", y = NULL) +
+    theme_minimal()
 
-# ...and next season's result (the answer), relabeled a year earlier so they line up
-next_year <- one_row |>
-    transmute(rush_player_id, season = season - 1, team_post = pos_team,
-              carries_post   = carries,
-              ridge_epa_post = ridge_epa)
-
-pairs <- this_year |>
-    inner_join(next_year, by = c("rush_player_id", "season")) |>
-    filter(carries_post >= MIN_CARRIES_AFTER) |>          # same "worked out" rule as before
-    mutate(transferred     = as.numeric(team_pre != team_post),
-           starter_pre     = as.numeric(touch_share_pre > 0.40),
-           log_carries_pre = log(carries_pre),
-           next_season     = season + 1)
-
-PAIR_INPUTS <- c(STAT_INPUTS, "transferred")
-
-# Learn only from results through 2024, so the 2025 test backs stay hidden
-pairs_train <- pairs |> filter(next_season <= 2024)
-fit_pairs   <- fit_tts(pairs_train, PAIR_INPUTS)
-
-cat("\nFixed TTS learned from", nrow(pairs_train), "back-seasons",
-    "(", sum(pairs_train$transferred), "of them transfers )\n")
-print(weight_table(fit_pairs, pairs_train, PAIR_INPUTS))
-
-# Re-test on the exact same 65 backs as before (all of them transferred)
-bt$transferred <- 1
-bt$tts_pairs   <- predict_tts(fit_pairs, bt, PAIR_INPUTS)
-
-backtest <- bind_rows(backtest, score_predictor(bt, "tts_pairs"))
-print(backtest)
-
-# Real difference or a tie? Same 1,000-reshuffle check as above
-set.seed(2026)
-boot2 <- replicate(1000, {
-    s <- bt[sample(nrow(bt), replace = TRUE), ]
-    c(rating    = cor(s$rating,    s$ridge_epa_post, method = "spearman"),
-      tts_stats = cor(s$tts_stats, s$ridge_epa_post, method = "spearman"),
-      tts_pairs = cor(s$tts_pairs, s$ridge_epa_post, method = "spearman"))
-})
-boot2 <- as.data.frame(t(boot2))
-
-cat("Fixed TTS 90% range:", round(quantile(boot2$tts_pairs, c(0.05, 0.95)), 3), "\n")
-cat("Fixed TTS beats the 247 rating in", mean(boot2$tts_pairs > boot2$rating) * 100, "% of reshuffles\n")
-cat("Fixed TTS beats the original TTS in", mean(boot2$tts_pairs > boot2$tts_stats) * 100, "% of reshuffles\n")
+ggsave("memo/backtest.png", backtest_plot, width = 7, height = 3.5, dpi = 200)
