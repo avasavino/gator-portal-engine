@@ -49,6 +49,19 @@ Fumbles are close to pure luck from season to season, so one fumble-heavy year b
 
 ## Florida fit
 
+**Where Florida is weak.** Florida Fit asks whether a back is good at the things Florida's running backs are not. I rated every FBS team's running backs as a group on four skills: staying on schedule (success rate), explosive runs, short-yardage conversion, and receiving value per catch. Success and explosive rate use the opponent-adjusted versions, so Florida isn't penalized for facing SEC defenses. Each team gets a percentile against FBS, blending the current season (60%, through October 30, 2026) with last season (40%). A skill's *need* is 100 minus Florida's percentile, and the needs are scaled to add up to 1 so they work as weights.
+
+| Skill | Florida percentile | Need weight |
+|---|---|---|
+| Receiving value per catch | 35 | 0.58 |
+| Explosive runs | 81 | 0.18 |
+| Staying on schedule | 82 | 0.17 |
+| Short yardage | 92 | 0.07 |
+
+: Florida's running back needs (setting: `TEAM <- "Florida"`)
+
+Florida's run game is solid: after adjusting for opponents, its backs rank in the top 20% of FBS at staying on schedule, explosive runs, and short yardage. The clear gap is receiving. In 2025, Florida's backs ranked in the bottom 10% of FBS in value per catch on 41 catches; in 2026 they are about average so far. Florida Fit will therefore favor backs who add value as receivers. Ball security was left out of the needs on purpose: fumbles are close to pure luck from season to season, and Florida's low fumble ranking would otherwise have been its largest "need."
+
 ## Why there's no transfer-prediction score
 
 I first built a predictive score, the Transfer Translation Score (TTS), which learned from 2022–2024 transfers which pre-transfer stats predict a back's opponent-adjusted EPA per carry at his new school. I then tested it on the 2025 transfers it had never seen (65 backs with 50+ carries at their new school). TTS beat last year's approach of ranking backs by raw prior-year stats (rank correlation 0.15 vs. 0.04, better in 92% of 1,000 reshuffles of the test group). But the 247 portal rating predicted clearly better (0.40), and adding stats to the rating made it worse. One planned fix, training on every back's season-to-season change, did worse still (0.07). Public stats alone predict running back transfer success only weakly, so I left the score out. The tool uses the 247 rating for prediction and uses the adjusted stats and Florida Fit to show what a back does well and what he would add to Florida.

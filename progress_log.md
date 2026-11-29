@@ -112,3 +112,11 @@ Nov 28, 2026 (cont.) — DECISION
 - Next: remove the failed fix code from R/04_tts.R (commit first), add the backtest chart (memo/backtest.png, the memo already points to it), then Week 5: Florida's needs.
 - Removed the failed fix code from R/04_tts.R (saved in git history, commit b3bf99b). Added the backtest chart → memo/backtest.png (dot = rank cor, bar = 90% bootstrap range, dashed line = guessing). Memo's "Why there's no transfer-prediction score" section shows it. Week 4 done.
 - Next: Week 5 — Florida's needs (UF percentile by situation → need weights → data/uf_needs.json).
+
+Nov 28, 2026 (cont.) — WEEK 5 START
+- R/05_florida.R → data/uf_needs.json. TEAM <- "Florida"; blend 60% 2026 (thru Oct 30) / 40% 2025. Team RB percentiles vs FBS on 4 skills; success + explosive use ridge (opponent-adjusted) values so SEC schedule doesn't penalize UF.
+- Florida pct / need weight: receiving 35 / 0.58 · explosive 81 / 0.18 · success 82 / 0.17 · short yardage 92 / 0.07.
+- Dropped ball security from needs: fumbles ≈ luck (k = 900) and it was coming out as UF's biggest "need" (21st pct, weight 0.36) — misleading.
+- Checked receiving need holds up: 2025 = 7th pct on 41 catches (3rd after shrinkage), 2026 = 54th on 22 catches. Real gap, mostly last season. Shrinking team stats barely moves percentiles, so no change to code.
+- Memo: Florida fit → "Where Florida is weak" + needs table.
+- Next: Florida's current RBs (uf_roster) for the depth chart (Week 5 Tue box), then the Florida Fit score.

@@ -1,0 +1,26 @@
+[
+  {
+    "skill": "receiving",
+    "uf_pct": 35.1688,
+    "need": 64.8312,
+    "weight": 0.5843
+  },
+  {
+    "skill": "explosive",
+    "uf_pct": 80.5623,
+    "need": 19.4377,
+    "weight": 0.1752
+  },
+  {
+    "skill": "success",
+    "uf_pct": 81.5929,
+    "need": 18.4071,
+    "weight": 0.1659
+  },
+  {
+    "skill": "short_yds",
+    "uf_pct": 91.7297,
+    "need": 8.2703,
+    "weight": 0.0745
+  }
+]
